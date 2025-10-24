@@ -62,7 +62,7 @@ export class UsersService {
 	}
 
 	async findById(id: mongoId): Promise<UserDocument> {
-		const user = await this.usersModel.findById(id).exec()
+		const user = await this.usersModel.findById(id).populate('posts').exec()
 		if (!user) throw new NotFoundException('Пользователь не найден.')
 
 		return user
