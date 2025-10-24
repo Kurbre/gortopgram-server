@@ -2,24 +2,53 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type User {
+type PostEntity {
+  id: ID!
+  text: String
+  imageUrl: String
+  videoUrl: String
+  tags: [String!]!
+  user: UserEntity!
+  type: PostType!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""Тип поста: текст, картинка или видео"""
+enum PostType {
+  TEXT
+  IMAGE
+  VIDEO
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type UserEntity {
   _id: ID!
   email: String!
   phoneNumber: String!
   login: String!
   username: String!
   age: Float
+  posts: [PostEntity!]!
 }
 
 type Query {
-  getProfile: User!
+  getProfile: UserEntity!
+  findPostById(id: String!): PostEntity!
+  findAllPosts(userId: String, skip: Float, limit: Float): [PostEntity!]!
 }
 
 type Mutation {
-  updateUser(updateUserInput: UpdateUserInput!): User!
-  register(createUserInput: CreateUserInput!): User!
-  login(loginInput: LoginInput!): User!
+  updateUser(updateUserInput: UpdateUserInput!): UserEntity!
+  register(createUserInput: CreateUserInput!): UserEntity!
+  login(loginInput: LoginInput!): UserEntity!
   logout: String!
+  createPost(createPostInput: CreatePostInput!): PostEntity!
+  deletePost(id: String!): String!
 }
 
 input UpdateUserInput {
@@ -42,4 +71,12 @@ input CreateUserInput {
 input LoginInput {
   filter: String!
   password: String!
+}
+
+input CreatePostInput {
+  text: String
+  imageUrl: String
+  videoUrl: String
+  tags: [String!]! = []
+  type: PostType! = TEXT
 }

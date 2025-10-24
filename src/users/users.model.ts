@@ -1,9 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose'
-import { HydratedDocument } from 'mongoose'
+import mongoose, { HydratedDocument } from 'mongoose'
+import { Post } from '../posts/posts.model'
 
 export type UserDocument = HydratedDocument<User>
 
-@Schema()
+@Schema({ timestamps: true })
 export class User {
 	@Prop({ unique: true, default: null })
 	email: string
@@ -43,6 +44,9 @@ export class User {
 
 	@Prop({ default: null })
 	city: string
+
+	@Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }] })
+	posts: Post[]
 
 	// TODO: Posts, Stories, Friends, Notification
 }
