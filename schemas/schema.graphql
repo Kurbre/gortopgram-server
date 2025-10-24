@@ -5,21 +5,21 @@
 type User {
   _id: ID!
   email: String!
-  password: String!
   phoneNumber: String!
   login: String!
   username: String!
-  age: Float!
+  age: Float
 }
 
 type Query {
-  users: [User!]!
+  getProfile: User!
 }
 
 type Mutation {
   updateUser(updateUserInput: UpdateUserInput!): User!
   register(createUserInput: CreateUserInput!): User!
   login(loginInput: LoginInput!): User!
+  logout: String!
 }
 
 input UpdateUserInput {

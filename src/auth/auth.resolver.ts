@@ -18,4 +18,9 @@ export class AuthResolver {
     login(@Args('loginInput') loginInput: LoginInput, @Context() context: any) {
         return this.authService.login(loginInput, context.req)
     }
+
+    @Mutation(() => String)
+    logout(@Context() context: any) {
+        return this.authService.logout(context.req, context.res)
+    }
 }

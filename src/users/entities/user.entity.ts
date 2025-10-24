@@ -9,9 +9,6 @@ export class User {
     email: number;
 
     @Field(() => String)
-    password: string;
-
-    @Field(() => String)
     phoneNumber: string;
 
     @Field(() => String)
@@ -20,6 +17,6 @@ export class User {
     @Field(() => String)
     username: string;
 
-    @Field(() => Number)
-    age: number;
+    @Field(() => Number, {nullable: true})
+    age: number | null;
 }

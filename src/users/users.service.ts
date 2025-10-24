@@ -1,61 +1,113 @@
-import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
-import {CreateUserInput} from './dto/create-user.input';
-import {UpdateUserInput} from './dto/update-user.input';
-import {Model} from "mongoose";
-import {User, UserDocument} from "./user.model";
-import {InjectModel} from "@nestjs/mongoose";
-import {hash} from "argon2";
+import {
+	BadRequestException,
+	Injectable,
+	NotFoundException
+} from '@nestjs/common'
+import { CreateUserInput } from './dto/create-user.input'
+import { UpdateUserInput } from './dto/update-user.input'
+import { Model } from 'mongoose'
+import { User, UserDocument } from './users.model'
+import { InjectModel } from '@nestjs/mongoose'
+import { hash } from 'argon2'
+import { type mongoId } from '../utils/types/mongo-id'
 
 @Injectable()
 export class UsersService {
-    constructor(@InjectModel(User.name) private readonly usersModel: Model<UserDocument>) {
-    }
+	constructor(
+		@InjectModel(User.name) private readonly usersModel: Model<UserDocument>
+	) {}
 
-    async create(createUserInput: CreateUserInput): Promise<UserDocument> {
-        const isThereUser = await this.usersModel.findOne({
-            $or: [{
-                login: createUserInput.login,
-                email: createUserInput.email,
-                phoneNumber: createUserInput.phoneNumber
-            }],
-        }).exec()
-        if (isThereUser) throw new BadRequestException('Пользователь уже существует.')
+	async create(createUserInput: CreateUserInput): Promise<UserDocument> {
+		const phoneNumber = this.clearPhoneNumber(createUserInput.phoneNumber)
 
-        return this.usersModel.create({
-            ...createUserInput,
-            password: await hash(createUserInput.password),
-        });
-    }
+		const isThereUser = await this.usersModel
+			.findOne({
+				$or: [
+					{
+						login: createUserInput.login,
+						email: createUserInput.email,
+						phoneNumber
+					}
+				]
+			})
+			.exec()
+		if (isThereUser)
+			throw new BadRequestException('Пользователь уже существует.')
 
-    async findOne(email: string, login: string, phoneNumber: string): Promise<UserDocument> {
-        const user = await this.usersModel.findOne({
-            $or: [{login}, {email}, {phoneNumber}],
-        }).exec()
-        if (!user) throw new NotFoundException('Пользователь не найден.')
+		return this.usersModel.create({
+			...createUserInput,
+			phoneNumber,
+			password: await hash(createUserInput.password)
+		})
+	}
 
-        return user
-    }
+	async findOne(filter: string): Promise<UserDocument> {
+		const user = await this.usersModel
+			.findOne({
+				$or: [
+					{ login: { $regex: `^${filter}$`, $options: 'i' } },
+					{
+						email: {
+							$regex: `^${filter}$`,
+							$options: 'i'
+						}
+					},
+					{ phoneNumber: filter }
+				]
+			})
+			.exec()
+		if (!user) throw new NotFoundException('Пользователь не найден.')
 
-    async findOneAndSelectPassword(filter: string): Promise<UserDocument & {
-        password: string
-    }> {
-        const user = await this.usersModel.findOne({
-            $or: [{login: filter}, {email: filter}, {phoneNumber: filter}],
-        }).select('+password').exec()
-        if (!user) throw new NotFoundException('Пользователь не найден.')
+		return user
+	}
 
-        return user
-    }
+	async findById(id: mongoId): Promise<UserDocument> {
+		const user = await this.usersModel.findById(id).exec()
+		if (!user) throw new NotFoundException('Пользователь не найден.')
 
-    findAll() {
-        return `This action returns all users`;
-    }
+		return user
+	}
 
-    update(id: number, updateUserInput: UpdateUserInput) {
-        return `This action updates a #${id} user`;
-    }
+	async findOneAndSelectPassword(filter: string): Promise<
+		UserDocument & {
+			password: string
+		}
+	> {
+		const user = await this.usersModel
+			.findOne({
+				$or: [
+					{ login: { $regex: `^${filter}$`, $options: 'i' } },
+					{ email: { $regex: `^${filter}$`, $options: 'i' } },
+					{ phoneNumber: this.clearPhoneNumber(filter) }
+				]
+			})
+			.select('+password')
+			.exec()
+		if (!user) throw new NotFoundException('Пользователь не найден.')
 
-    remove(id: number) {
-        return `This action removes a #${id} user`;
-    }
+		return user
+	}
+
+	findAll() {
+		return `This action returns all users`
+	}
+
+	update(id: number, updateUserInput: UpdateUserInput) {
+		return `This action updates a #${id} user`
+	}
+
+	remove(id: number) {
+		return `This action removes a #${id} user`
+	}
+
+	private clearPhoneNumber(phoneNumber: string): string {
+		const array = phoneNumber.split('')
+		const temp: number[] = []
+
+		for (let i = 0; i < array.length; i++) {
+			if (/\d/.test(array[i])) temp.push(Number(array[i]))
+		}
+
+		return temp.join('')
+	}
 }
